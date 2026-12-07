@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melco Cool - Produsen & Katalog Sensor AC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-24">
+
+    <!-- Header & Info Perusahaan -->
+    <header class="bg-gradient-to-r from-sky-900 via-blue-800 to-cyan-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-cyan-300 text-2xl font-bold border border-white/20 shrink-0">
+                    <i class="fa-solid fa-snowflake"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-xl md:text-2xl font-extrabold tracking-tight">MELCO COOL</h1>
+                        <span class="text-[11px] bg-cyan-500/30 border border-cyan-300/40 px-2.5 py-0.5 rounded-full font-medium">Produsen Sensor AC</span>
+                    </div>
+                    <p class="text-xs text-sky-100 mt-0.5">
+                        <i class="fa-solid fa-location-dot mr-1 text-cyan-300"></i>
+                        Perumahan Quanta Blok B4 No. 3, Bayuning, Kec. Kadugede, Kab. Kuningan 45561, Jawa Barat, Indonesia
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-start md:self-center">
+                <a href="https://wa.me/6285700251085" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs md:text-sm font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-2 transition shadow">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    <span>0857-0025-1085</span>
+                </a>
+                <button id="toggleModeBtn" onclick="toggleAdminMode()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs md:text-sm font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-2 transition">
+                    <i class="fa-solid fa-lock" id="modeBtnIcon"></i>
+                    <span id="modeBtnText">Mode Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Modal PIN Admin (Pengganti prompt() agar kompatibel di semua iframe) -->
+    <div id="pinModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-800">Akses Dashboard Admin</h3>
+                    <p class="text-xs text-slate-500">Masukkan PIN untuk mengelola harga & foto</p>
+                </div>
+            </div>
+            <input type="password" id="pinInput" maxlength="8" placeholder="Masukkan PIN Admin" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center font-bold tracking-widest text-lg focus:outline-none focus:ring-2 focus:ring-sky-500 mb-2">
+            <p id="pinErrorMsg" class="text-xs text-rose-600 font-medium hidden mb-3 text-center">PIN salah! Silakan coba lagi.</p>
+            <div class="flex gap-2 mt-3">
+                <button onclick="closePinModal()" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">Batal</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-xs transition">Masuk Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Notifikasi / Pesan (Pengganti alert()) -->
+    <div id="messageModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h3 id="messageModalTitle" class="font-bold text-slate-800 text-base mb-1">Perhatian</h3>
+            <p id="messageModalBody" class="text-xs text-slate-600 mb-5 leading-relaxed"></p>
+            <button onclick="closeMessageModal()" class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-xs transition">Mengerti</button>
+        </div>
+    </div>
+
+    <!-- Status Autosave Toast -->
+    <div id="autosaveToast" class="fixed bottom-5 left-5 z-40 hidden bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 border border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="autosaveMsg">Perubahan tersimpan otomatis</span>
+    </div>
+
+    <!-- ==================== MODE KONSUMEN ==================== -->
+    <main id="consumerView" class="max-w-7xl mx-auto px-4 pt-6">
+        
+        <!-- Profil Perusahaan Singkat -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 md:p-6 mb-6 relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-40 h-40 bg-sky-50 rounded-bl-full -z-0 opacity-80"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div class="max-w-3xl">
+                    <div class="inline-flex items-center gap-1.5 bg-sky-100 text-sky-800 text-[11px] font-bold px-2.5 py-1 rounded-lg mb-2">
+                        <i class="fa-solid fa-industry"></i>
+                        <span>TENTANG MELCO COOL</span>
+                    </div>
+                    <h2 class="text-lg md:text-xl font-extrabold text-slate-800 tracking-tight">
+                        Produsen & Spesialis Sensor AC Terpercaya
+                    </h2>
+                    <p class="text-xs md:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        <strong>Melco Cool</strong> adalah produsen komponen sensor receiver AC yang berlokasi di <strong>Kadugede, Kabupaten Kuningan, Jawa Barat</strong>. Kami memproduksi berbagai tipe modul sensor AC berkualitas tinggi untuk kebutuhan teknisi, toko sparepart, maupun grosir dengan dukungan beragam merek ternama seperti <em>Sharp, LG, Panasonic, Daikin, Samsung, Toshiba,</em> hingga <em>Mitsubishi</em>.
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-1 gap-2.5 shrink-0 text-xs">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2.5">
+                        <i class="fa-solid fa-microchip text-sky-600 text-base"></i>
+                        <div>
+                            <div class="font-bold text-slate-800">67+ Tipe Lengkap</div>
+                            <div class="text-[11px] text-slate-500">Multi Merek & Pin</div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2.5">
+                        <i class="fa-solid fa-tags text-emerald-600 text-base"></i>
+                        <div>
+                            <div class="font-bold text-slate-800">Harga Produsen</div>
+                            <div class="text-[11px] text-slate-500">Eceran & Grosir</div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2.5 col-span-2 sm:col-span-1">
+                        <i class="fa-solid fa-truck-fast text-amber-600 text-base"></i>
+                        <div>
+                            <div class="font-bold text-slate-800">Pengiriman Nasional</div>
+                            <div class="text-[11px] text-slate-500">Dari Kuningan, Jabar</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter & Pencarian -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 mb-6">
+            <div class="flex flex-col md:flex-row gap-3 justify-between">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="searchInput" oninput="renderConsumerCatalog()" placeholder="Cari kode produk, tipe AC, atau jumlah pin (misal: SH R32, Panasonic 8 pin, Daikin)..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0" id="brandFilterContainer">
+                    <!-- Filter Merek Otomatis -->
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <!-- Grid Produk -->
+            <div class="lg:col-span-2">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-slate-800 text-lg">Katalog Sensor AC (<span id="productCount">67</span> Tipe)</h2>
+                    <span class="text-xs text-slate-500">Pilih Qty untuk menambahkan ke pesanan</span>
+                </div>
+                <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Kartu Produk Dirender JS -->
+                </div>
+            </div>
+
+            <!-- Form Order & Keranjang Konsumen -->
+            <div class="lg:col-span-1 bg-white rounded-2xl shadow-md border border-slate-200 p-5 sticky top-24">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-cart-shopping text-sky-600 text-lg"></i>
+                        <h3 class="font-bold text-slate-800 text-base">Form Pemesanan</h3>
+                    </div>
+                    <button onclick="clearCart()" class="text-xs text-rose-500 hover:underline font-medium px-2 py-1">Reset</button>
+                </div>
+
+                <!-- Tambah Produk Lainnya Langsung di Menu Order -->
+                <div class="bg-sky-50/80 border border-sky-200/80 rounded-xl p-3 mb-4">
+                    <label class="block text-[11px] font-bold text-sky-900 mb-1.5">
+                        <i class="fa-solid fa-plus-circle mr-1 text-sky-600"></i>Tambah Produk ke Pesanan:
+                    </label>
+                    <div class="flex gap-1.5">
+                        <select id="quickAddProductSelect" class="flex-1 min-w-0 px-2.5 py-2 bg-white border border-sky-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <!-- Diisi otomatis oleh JS -->
+                        </select>
+                        <button onclick="quickAddFromOrderMenu()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition shrink-0 shadow-sm">
+                            + Tambah
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Item Dipilih -->
+                <div id="cartItemsList" class="max-h-72 overflow-y-auto space-y-2.5 mb-4 pr-1">
+                    <div class="text-center py-6 text-slate-400 text-xs">
+                        Belum ada produk dipilih.<br>Pilih produk di atas atau atur Qty pada katalog.
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3 mb-4 flex justify-between items-center">
+                    <span class="text-sm font-medium text-slate-600">Total Estimasi:</span>
+                    <span id="cartTotalPrice" class="text-lg font-extrabold text-sky-700">Rp 0</span>
+                </div>
+
+                <!-- Data Konsumen -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemesan / Toko *</label>
+                        <input type="text" id="custName" placeholder="Contoh: Budi Teknik / Toko Sejuk" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Pengiriman *</label>
+                        <textarea id="custAddress" rows="3" placeholder="Jalan, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Kode Pos" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                    </div>
+                    <button onclick="checkoutWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>Konfirmasi Pesanan via WhatsApp</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODE DASHBOARD ADMIN ==================== -->
+    <section id="adminView" class="hidden max-w-7xl mx-auto px-4 pt-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-md">ADMIN DASHBOARD</span>
+                        <span class="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Autosave Aktif
+                        </span>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-800 mt-1">Kelola Foto Massal & Harga Produk</h2>
+                    <p class="text-xs text-slate-500">Setiap perubahan harga atau unggahan foto langsung tersimpan otomatis secara permanen.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Upload Foto Massal -->
+                    <label class="cursor-pointer bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow flex items-center gap-2 transition">
+                        <i class="fa-solid fa-images"></i>
+                        <span>Upload Foto Massal (Auto-Match Kode)</span>
+                        <input type="file" id="bulkPhotoInput" multiple accept="image/*" class="hidden" onchange="handleBulkPhotoUpload(event)">
+                    </label>
+
+                    <!-- Backup / Export Data -->
+                    <button onclick="exportCatalogData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition" title="Unduh cadangan database harga & foto">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Backup JSON</span>
+                    </button>
+
+                    <!-- Restore Data -->
+                    <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition" title="Pulihkan data dari file JSON">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>Restore</span>
+                        <input type="file" accept=".json" class="hidden" onchange="importCatalogData(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Panduan Singkat Upload Massal -->
+            <div class="bg-sky-50 border border-sky-200/80 rounded-xl p-3.5 text-xs text-sky-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <strong>Tips Upload Foto Massal:</strong> Beri nama file foto sesuai <b>Nama Produk</b> (contoh: <code class="bg-white px-1.5 py-0.5 rounded border">Sharp R32 F499 2 Led.jpg</code> atau <code class="bg-white px-1.5 py-0.5 rounded border">Panasonic A747142 11 pin.png</code>), lalu pilih semua foto sekaligus. Sistem otomatis memasangkannya ke produk yang sesuai.
+                </div>
+                <input type="text" id="adminSearchInput" oninput="renderAdminTable()" placeholder="Filter tabel admin..." class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-500 min-w-[200px]">
+            </div>
+        </div>
+
+        <!-- Tabel Edit Massal Admin -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-4 w-12">No</th>
+                            <th class="py-3 px-4 w-24">Foto</th>
+                            <th class="py-3 px-4">Kode Produk</th>
+                            <th class="py-3 px-4">Nama Produk</th>
+                            <th class="py-3 px-4 w-44">Harga Jual (Rp)</th>
+                            <th class="py-3 px-4 w-32 text-center">Aksi Foto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Baris Tabel Dirender JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 mt-12 pt-6 border-t border-slate-200 text-center text-xs text-slate-500">
+        <p class="font-bold text-slate-700">MELCO COOL — Produsen Sensor AC</p>
+        <p class="mt-1">Perumahan Quanta Blok B4 No. 3, Bayuning, Kec. Kadugede, Kab. Kuningan 45561, Jawa Barat, Indonesia</p>
+        <p class="mt-1">WhatsApp / Telp: <a href="https://wa.me/6285700251085" target="_blank" class="text-sky-600 font-semibold hover:underline">0857-0025-1085</a></p>
+    </footer>
+
+    <script>
+        // Konfigurasi Utama
+        const ADMIN_PIN = "121226";
+        const WA_NUMBER = "6285700251085";
+
+        // Data Lengkap 67 Produk Sesuai Tabel Lampiran
+        const INITIAL_PRODUCTS = [
+            { id: 1, code: "SH R32 F99 2L", name: "Sharp R32 F499 2 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 2, code: "SH R32 F95 3L", name: "Sharp R32 F495 3 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 3, code: "SH R32 F70 3L", name: "Sharp R32 F270 3 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 4, code: "SH R32 F77 3L", name: "Sharp R32 F277 3 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 5, code: "SH R32 F97 3L", name: "Sharp R32 F697 3 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 6, code: "SH R32 G5 3L", name: "Sharp R32 G522 3 Led", brand: "Sharp", price: 17000, image: "" },
+            { id: 7, code: "SH ABEY 2L", name: "Sharp AH-A5-7 BEY 2 Led", brand: "Sharp", price: 18000, image: "" },
+            { id: 8, code: "SH ABEY 3L", name: "Sharp AH-A5-7 BEY 3 Led", brand: "Sharp", price: 19000, image: "" },
+            { id: 9, code: "SH PC 4L", name: "Sharp Plasma Cluster 8 pin 4 Led", brand: "Sharp", price: 25000, image: "" },
+            { id: 10, code: "SH PC 5L", name: "Sharp Plasma Cluster 8 pin 5 Led", brand: "Sharp", price: 27000, image: "" },
+            { id: 11, code: "SH PC E27", name: "Sharp E427 Plasma Cluster 10 pin", brand: "Sharp", price: 25000, image: "" },
+            { id: 12, code: "SH PC E28", name: "Sharp E428 Plasma Cluster 10 pin", brand: "Sharp", price: 25000, image: "" },
+            { id: 13, code: "SH UC", name: "Sharp UCY / GREE", brand: "Sharp", price: 55000, image: "" },
+            { id: 14, code: "SH EC", name: "Sharp ECO", brand: "Sharp", price: 22500, image: "" },
+            { id: 15, code: "SH JT", name: "Sharp Jetstream", brand: "Sharp", price: 18000, image: "" },
+            { id: 16, code: "LG HS", name: "LG Hercules Set Kabel", brand: "LG", price: 33000, image: "" },
+            { id: 17, code: "LG HN", name: "LG Hercules Non Kabel", brand: "LG", price: 18000, image: "" },
+            { id: 18, code: "LG DINV ST", name: "LG Dual Inverter Standar", brand: "LG", price: 25000, image: "" },
+            { id: 19, code: "LG DINV SET", name: "LG Dual Inverter Set Kabel", brand: "LG", price: 38000, image: "" },
+            { id: 20, code: "LG JC 3L", name: "LG Jetcool LTG 3 Led", brand: "LG", price: 18000, image: "" },
+            { id: 21, code: "LG TONLA 3L", name: "LG T05 07 09 NLA 2 Led", brand: "LG", price: 18000, image: "" },
+            { id: 22, code: "A747142", name: "Panasonic A747142 11 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 23, code: "A747144", name: "Panasonic A747144 8 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 24, code: "A747146", name: "Panasonic A747146 6 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 25, code: "A746716", name: "Panasonic A746716 5 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 26, code: "A746635", name: "Panasonic A746635 13 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 27, code: "A746634", name: "Panasonic A746634 13 pin", brand: "Panasonic", price: 22500, image: "" },
+            { id: 28, code: "A747894", name: "Panasonic A747894 12 pin", brand: "Panasonic", price: 22500, image: "" },
+            { id: 29, code: "A745300", name: "Panasonic A745300 5 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 30, code: "A746499", name: "Panasonic A746499 5 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 31, code: "A745288", name: "Panasonic A745288 3 pin", brand: "Panasonic", price: 15000, image: "" },
+            { id: 32, code: "A746429", name: "Panasonic A746429 5 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 33, code: "A746417", name: "Panasonic A746417 7 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 34, code: "A746867", name: "Panasonic A746867 7 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 35, code: "A745543", name: "Panasonic A745543 5 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 36, code: "A745469", name: "Panasonic A745469 7 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 37, code: "A744760", name: "Panasonic A744760 5 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 38, code: "A743638", name: "Panasonic A743638 6 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 39, code: "A744331", name: "Panasonic A744331 8 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 40, code: "A743690", name: "Panasonic A743690 5 pin", brand: "Panasonic", price: 19000, image: "" },
+            { id: 41, code: "A743505", name: "Panasonic A743505 10 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 42, code: "A73-07330", name: "Panasonic A73-07330 6 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 43, code: "A73-22280", name: "Panasonic A73-22280 8 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 44, code: "A73-28940", name: "Panasonic A73-18940 6 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 45, code: "A73-23340", name: "Panasonic A73-23340 9 pin", brand: "Panasonic", price: 20000, image: "" },
+            { id: 46, code: "A743510", name: "Panasonic A743510 10 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 47, code: "A746284", name: "Panasonic A746284 6 pin", brand: "Panasonic", price: 18000, image: "" },
+            { id: 48, code: "A742724", name: "Panasonic A742724 3 pin", brand: "Panasonic", price: 15000, image: "" },
+            { id: 49, code: "A742509", name: "Panasonic A742509 3 pin", brand: "Panasonic", price: 15000, image: "" },
+            { id: 50, code: "DA INV 10P", name: "Daikin Inverter 2 Led 10 pin", brand: "Daikin", price: 22500, image: "" },
+            { id: 51, code: "DA FTKC 10P", name: "Daikin FTKC FTC 10 pin", brand: "Daikin", price: 22500, image: "" },
+            { id: 52, code: "DA INV 12P", name: "Daikin Inverter 12 pin", brand: "Daikin", price: 22500, image: "" },
+            { id: 53, code: "DA FTP 7P", name: "Daikin FTP 15-50 Av14 7 pin", brand: "Daikin", price: 20000, image: "" },
+            { id: 54, code: "DA FTNE", name: "Daikin FTNE 7 pin", brand: "Daikin", price: 18000, image: "" },
+            { id: 55, code: "DA FTKC 9P", name: "Daikin FTKC FTC 9 pin", brand: "Daikin", price: 22500, image: "" },
+            { id: 56, code: "DA FTKD", name: "Daikin FTKD Set 3+9 pin", brand: "Daikin", price: 25000, image: "" },
+            { id: 57, code: "DA NSN", name: "Daikin Nusantara", brand: "Daikin", price: 25000, image: "" },
+            { id: 58, code: "DA FTE", name: "Daikin FTE 2pk Thailand Set", brand: "Daikin", price: 30000, image: "" },
+            { id: 59, code: "SA D TRI", name: "Samsung Display Triangel", brand: "Samsung", price: 22500, image: "" },
+            { id: 60, code: "SA V", name: "Samsung Vivaldi AS 05-09 7 pin", brand: "Samsung", price: 25000, image: "" },
+            { id: 61, code: "SA LB", name: "Samsung Lis Biru 9 pin", brand: "Samsung", price: 22500, image: "" },
+            { id: 62, code: "SA TRI", name: "Samsung Triangel 4 pin", brand: "Samsung", price: 16000, image: "" },
+            { id: 63, code: "SA AS-05 8p", name: "Samsung AS-05Z1 AZD 8 pin", brand: "Samsung", price: 22500, image: "" },
+            { id: 64, code: "SA RAS 8P", name: "Toshiba RAS 8 pin", brand: "Toshiba", price: 25000, image: "" },
+            { id: 65, code: "SA RAS 11P", name: "Toshiba RAS 11 pin", brand: "Toshiba", price: 20000, image: "" },
+            { id: 66, code: "MT 6P", name: "Mitsubishi 6 pin", brand: "Mitsubishi", price: 20000, image: "" },
+            { id: 67, code: "MT HD", name: "Mitsubishi Heavy Dutty", brand: "Mitsubishi", price: 30000, image: "" }
+        ];
+
+        let products = [];
+        let cart = {};
+        let selectedBrand = "Semua";
+        let isAdmin = false;
+        let db;
+        // BroadcastChannel agar perubahan dari Admin langsung terlihat oleh tab/tampilan Konsumen
+        const catalogSyncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("melco_cool_catalog_sync") : null;
+
+        function notifyCatalogUpdated() {
+            if (catalogSyncChannel) {
+                try {
+                    catalogSyncChannel.postMessage({ type: "CATALOG_UPDATED", at: Date.now() });
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        }
+
+        // ==================== MODAL HELPERS ====================
+        function openPinModal() {
+            document.getElementById("pinInput").value = "";
+            document.getElementById("pinErrorMsg").classList.add("hidden");
+            document.getElementById("pinModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("pinInput").focus(), 100);
+        }
+
+        function closePinModal() {
+            document.getElementById("pinModal").classList.add("hidden");
+        }
+
+        function verifyAdminPin() {
+            const val = document.getElementById("pinInput").value.trim();
+            if (val === ADMIN_PIN) {
+                closePinModal();
+                isAdmin = true;
+                document.getElementById("consumerView").classList.add("hidden");
+                document.getElementById("adminView").classList.remove("hidden");
+                document.getElementById("modeBtnText").textContent = "Ke Mode Konsumen";
+                document.getElementById("modeBtnIcon").className = "fa-solid fa-store";
+                renderAdminTable();
+            } else {
+                document.getElementById("pinErrorMsg").classList.remove("hidden");
+            }
+        }
+
+        async function switchToConsumerView() {
+            // Muat ulang data terbaru dari IndexedDB agar foto & harga hasil simpan admin selalu tampil
+            await loadProductsFromDB();
+            isAdmin = false;
+            document.getElementById("adminView").classList.add("hidden");
+            document.getElementById("consumerView").classList.remove("hidden");
+            document.getElementById("modeBtnText").textContent = "Mode Admin";
+            document.getElementById("modeBtnIcon").className = "fa-solid fa-lock";
+            populateQuickAddDropdown();
+            renderConsumerCatalog();
+            renderCart();
+        }
+
+        function showMessageModal(title, body) {
+            document.getElementById("messageModalTitle").textContent = title;
+            document.getElementById("messageModalBody").textContent = body;
+            document.getElementById("messageModal").classList.remove("hidden");
+        }
+
+        function closeMessageModal() {
+            document.getElementById("messageModal").classList.add("hidden");
+        }
+
+        // ==================== INDEXEDDB STORAGE (AUTOSAVE) ====================
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const request = indexedDB.open("MelcoCoolCatalogDB", 1);
+                    request.onupgradeneeded = (e) => {
+                        const database = e.target.result;
+                        if (!database.objectStoreNames.contains("catalog")) {
+                            database.createObjectStore("catalog", { keyPath: "id" });
+                        }
+                    };
+                    request.onsuccess = (e) => {
+                        db = e.target.result;
+                        resolve(db);
+                    };
+                    request.onerror = (e) => reject(e);
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function loadProductsFromDB() {
+            try {
+                await initDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction("catalog", "readonly");
+                    const store = tx.objectStore("catalog");
+                    const req = store.getAll();
+                    req.onsuccess = async () => {
+                        if (req.result && req.result.length > 0) {
+                            products = req.result.sort((a, b) => a.id - b.id);
+                        } else {
+                            products = [...INITIAL_PRODUCTS];
+                            await saveAllProductsToDB();
+                        }
+                        resolve();
+                    };
+                    req.onerror = () => {
+                        products = [...INITIAL_PRODUCTS];
+                        resolve();
+                    };
+                });
+            } catch (err) {
+                products = [...INITIAL_PRODUCTS];
+            }
+        }
+
+        function saveProductToDB(product) {
+            if (!db) return Promise.resolve();
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction("catalog", "readwrite");
+                    const store = tx.objectStore("catalog");
+                    store.put(product);
+                    tx.oncomplete = () => {
+                        showAutosaveToast(`Tersimpan otomatis: ${product.name}`);
+                        notifyCatalogUpdated();
+                        resolve();
+                    };
+                    tx.onerror = () => resolve();
+                } catch (err) {
+                    console.error(err);
+                    resolve();
+                }
+            });
+        }
+
+        function saveAllProductsToDB() {
+            if (!db) return Promise.resolve();
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction("catalog", "readwrite");
+                    const store = tx.objectStore("catalog");
+                    products.forEach(p => store.put(p));
+                    tx.oncomplete = () => {
+                        notifyCatalogUpdated();
+                        resolve();
+                    };
+                    tx.onerror = () => resolve();
+                } catch (err) {
+                    resolve();
+                }
+            });
+        }
+
+        let toastTimeout;
+        function showAutosaveToast(text) {
+            const toast = document.getElementById("autosaveToast");
+            document.getElementById("autosaveMsg").textContent = text;
+            toast.classList.remove("hidden");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add("hidden"), 2500);
+        }
+
+        // ==================== FORMATTER ====================
+        function formatRupiah(num) {
+            return "Rp " + Number(num || 0).toLocaleString("id-ID");
+        }
+
+        // ==================== RENDER FILTER MEREK ====================
+        function renderBrandFilters() {
+            const brands = ["Semua", "Sharp", "LG", "Panasonic", "Daikin", "Samsung", "Toshiba", "Mitsubishi"];
+            const container = document.getElementById("brandFilterContainer");
+            container.innerHTML = brands.map(brand => {
+                const active = selectedBrand === brand;
+                return `<button onclick="setBrandFilter('${brand}')" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                    active ? "bg-sky-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }">${brand}</button>`;
+            }).join("");
+        }
+
+        function setBrandFilter(brand) {
+            selectedBrand = brand;
+            renderBrandFilters();
+            renderConsumerCatalog();
+        }
+
+        // ==================== MODE KONSUMEN ====================
+        function renderConsumerCatalog() {
+            const query = document.getElementById("searchInput").value.toLowerCase().trim();
+            const filtered = products.filter(p => {
+                const matchBrand = selectedBrand === "Semua" || p.brand === selectedBrand;
+                const matchText = p.code.toLowerCase().includes(query) || p.name.toLowerCase().includes(query);
+                return matchBrand && matchText;
+            });
+
+            document.getElementById("productCount").textContent = filtered.length;
+            const grid = document.getElementById("catalogGrid");
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-slate-200">Produk tidak ditemukan.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const qty = cart[p.id] || 0;
+                const imgHtml = p.image
+                    ? `<img src="${p.image}" alt="${p.name}" class="w-full h-36 object-cover">`
+                    : `<div class="w-full h-36 bg-gradient-to-br from-slate-100 to-sky-50 flex flex-col items-center justify-center text-slate-400">
+                        <i class="fa-solid fa-microchip text-3xl text-sky-300 mb-1"></i>
+                        <span class="text-[10px] font-medium">${p.brand} Sensor</span>
+                       </div>`;
+
+                return `
+                <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200/90'} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="relative">
+                            ${imgHtml}
+                            <span class="absolute top-2 left-2 bg-slate-900/75 backdrop-blur text-white text-[10px] font-bold px-2 py-0.5 rounded-md">${p.brand}</span>
+                            <span class="absolute top-2 right-2 bg-white/90 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">#${p.id}</span>
+                        </div>
+                        <div class="p-3.5">
+                            <div class="text-[11px] font-mono font-bold text-sky-700 bg-sky-50 inline-block px-2 py-0.5 rounded mb-1">${p.code}</div>
+                            <h4 class="font-bold text-slate-800 text-sm leading-snug line-clamp-2 min-h-[2.5rem]">${p.name}</h4>
+                        </div>
+                    </div>
+                    <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-100 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="font-extrabold text-slate-900 text-sm">${formatRupiah(p.price)}</div>
+                            <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+                                <button onclick="updateQty(${p.id}, -1)" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-white rounded-lg font-bold transition">-</button>
+                                <input type="number" min="0" value="${qty}" onchange="setQty(${p.id}, this.value)" class="w-9 text-center bg-transparent text-xs font-bold text-slate-800 focus:outline-none">
+                                <button onclick="updateQty(${p.id}, 1)" class="w-7 h-7 flex items-center justify-center text-sky-600 hover:bg-white rounded-lg font-bold transition">+</button>
+                            </div>
+                        </div>
+                        <button onclick="orderSingleProduct(${p.id})" class="w-full py-2 px-3 bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                            <span>Order Produk Ini</span>
+                        </button>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        function orderSingleProduct(id) {
+            if (!cart[id] || cart[id] < 1) {
+                cart[id] = 1;
+            }
+            renderConsumerCatalog();
+            renderCart();
+
+            const orderForm = document.getElementById("cartItemsList").closest(".sticky");
+            if (orderForm) {
+                orderForm.scrollIntoView({ behavior: "smooth", block: "center" });
+                orderForm.classList.add("ring-4", "ring-sky-400/50");
+                setTimeout(() => {
+                    orderForm.classList.remove("ring-4", "ring-sky-400/50");
+                }, 1200);
+            }
+            const nameInput = document.getElementById("custName");
+            if (nameInput && !nameInput.value.trim()) {
+                setTimeout(() => nameInput.focus(), 500);
+            }
+        }
+
+        function updateQty(id, delta) {
+            const current = cart[id] || 0;
+            const next = Math.max(0, current + delta);
+            if (next === 0) delete cart[id];
+            else cart[id] = next;
+            renderConsumerCatalog();
+            renderCart();
+        }
+
+        function setQty(id, val) {
+            const num = parseInt(val, 10);
+            if (isNaN(num) || num <= 0) delete cart[id];
+            else cart[id] = num;
+            renderConsumerCatalog();
+            renderCart();
+        }
+
+        function handleQtyTyping(id, val) {
+            if (val === "") return;
+            const num = parseInt(val, 10);
+            if (!isNaN(num) && num >= 1) {
+                cart[id] = num;
+                const subtotalEl = document.getElementById(`subtotal-${id}`);
+                const p = products.find(item => item.id === id);
+                if (subtotalEl && p) {
+                    subtotalEl.textContent = formatRupiah(p.price * num);
+                }
+                updateGrandTotalOnly();
+            }
+        }
+
+        function updateGrandTotalOnly() {
+            const totalEl = document.getElementById("cartTotalPrice");
+            if (!totalEl) return;
+            let grandTotal = 0;
+            Object.keys(cart).map(Number).forEach(id => {
+                const p = products.find(item => item.id === id);
+                if (p) grandTotal += p.price * cart[id];
+            });
+            totalEl.textContent = formatRupiah(grandTotal);
+        }
+
+        function clearCart() {
+            cart = {};
+            renderConsumerCatalog();
+            renderCart();
+        }
+
+        function renderCart() {
+            const listEl = document.getElementById("cartItemsList");
+            const totalEl = document.getElementById("cartTotalPrice");
+            const ids = Object.keys(cart).map(Number);
+
+            if (ids.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Belum ada produk dipilih.<br>Pilih produk di atas atau atur Qty pada katalog.</div>`;
+                totalEl.textContent = "Rp 0";
+                return;
+            }
+
+            let grandTotal = 0;
+            listEl.innerHTML = ids.map(id => {
+                const p = products.find(item => item.id === id);
+                if (!p) return "";
+                const qty = cart[id];
+                const subtotal = p.price * qty;
+                grandTotal += subtotal;
+                return `
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="font-mono font-bold text-sky-700 bg-sky-100/70 px-1.5 py-0.5 rounded text-[11px]">${p.code}</span>
+                            <div class="font-semibold text-slate-800 mt-1 leading-snug">${p.name}</div>
+                            <div class="text-slate-500 text-[11px] mt-0.5">@ ${formatRupiah(p.price)}</div>
+                        </div>
+                        <button onclick="setQty(${p.id}, 0)" class="text-rose-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition" title="Hapus item">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/60">
+                        <div class="flex items-center bg-white rounded-lg p-0.5 border border-slate-300 shadow-2xs">
+                            <button type="button" onclick="updateQty(${p.id}, -1)" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-md font-bold transition">-</button>
+                            <input type="number" min="1" value="${qty}" oninput="handleQtyTyping(${p.id}, this.value)" onchange="setQty(${p.id}, this.value)" class="w-12 text-center bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none">
+                            <button type="button" onclick="updateQty(${p.id}, 1)" class="w-7 h-7 flex items-center justify-center text-sky-600 hover:bg-sky-50 rounded-md font-bold transition">+</button>
+                        </div>
+                        <div id="subtotal-${p.id}" class="font-extrabold text-sky-700 text-sm whitespace-nowrap">${formatRupiah(subtotal)}</div>
+                    </div>
+                </div>`;
+            }).join("");
+
+            totalEl.textContent = formatRupiah(grandTotal);
+        }
+
+        function populateQuickAddDropdown() {
+            const select = document.getElementById("quickAddProductSelect");
+            if (!select) return;
+            select.innerHTML = products.map(p =>
+                `<option value="${p.id}">[${p.code}] ${p.name} - ${formatRupiah(p.price)}</option>`
+            ).join("");
+        }
+
+        function quickAddFromOrderMenu() {
+            const select = document.getElementById("quickAddProductSelect");
+            if (!select || !select.value) return;
+            const id = Number(select.value);
+            updateQty(id, 1);
+            showAutosaveToast("Produk ditambahkan ke daftar pesanan");
+        }
+
+        function checkoutWhatsApp() {
+            const ids = Object.keys(cart).map(Number);
+            const name = document.getElementById("custName").value.trim();
+            const address = document.getElementById("custAddress").value.trim();
+
+            if (ids.length === 0) {
+                showMessageModal("Keranjang Kosong", "Silakan pilih minimal 1 produk sensor AC terlebih dahulu.");
+                return;
+            }
+            if (!name || !address) {
+                showMessageModal("Data Belum Lengkap", "Mohon lengkapi Nama Pemesan dan Alamat Pengiriman Anda terlebih dahulu.");
+                return;
+            }
+
+            let lines = [
+                `Halo *MELCO COOL*, saya ingin memesan sensor AC berikut:`,
+                ``,
+                `*Data Pemesan:*`,
+                `• Nama: ${name}`,
+                `• Alamat: ${address}`,
+                ``,
+                `*Rincian Pesanan:*`
+            ];
+
+            let grandTotal = 0;
+            ids.forEach((id, idx) => {
+                const p = products.find(item => item.id === id);
+                if (!p) return;
+                const qty = cart[id];
+                const subtotal = p.price * qty;
+                grandTotal += subtotal;
+                lines.push(`${idx + 1}. *[${p.code}]* ${p.name}`);
+                lines.push(`   Qty: ${qty} pcs x ${formatRupiah(p.price)} = *${formatRupiah(subtotal)}*`);
+            });
+
+            lines.push(``);
+            lines.push(`*Total Tagihan: ${formatRupiah(grandTotal)}*`);
+            lines.push(`Mohon info ketersediaan stok & ongkos kirim. Terima kasih.`);
+
+            const encodedText = encodeURIComponent(lines.join("\n"));
+            window.open(`https://wa.me/${WA_NUMBER}?text=${encodedText}`, "_blank");
+        }
+
+        // ==================== MODE DASHBOARD ADMIN ====================
+        function toggleAdminMode() {
+            if (!isAdmin) {
+                openPinModal();
+            } else {
+                switchToConsumerView();
+            }
+        }
+
+        function renderAdminTable() {
+            const query = document.getElementById("adminSearchInput").value.toLowerCase().trim();
+            const filtered = products.filter(p =>
+                p.code.toLowerCase().includes(query) ||
+                p.name.toLowerCase().includes(query) ||
+                p.brand.toLowerCase().includes(query)
+            );
+
+            const tbody = document.getElementById("adminTableBody");
+            tbody.innerHTML = filtered.map(p => {
+                const thumb = p.image
+                    ? `<img src="${p.image}" class="w-12 h-12 rounded-xl object-cover border border-slate-200">`
+                    : `<div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 text-xs border border-dashed border-slate-300"><i class="fa-solid fa-image"></i></div>`;
+
+                return `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-2.5 px-4 font-medium text-slate-500">${p.id}</td>
+                    <td class="py-2.5 px-4">${thumb}</td>
+                    <td class="py-2.5 px-4">
+                        <input type="text" value="${p.code}" onchange="updateProductField(${p.id}, 'code', this.value)" class="w-full font-mono font-bold text-xs text-sky-800 bg-transparent border border-transparent hover:border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl px-2.5 py-1.5 focus:outline-none">
+                    </td>
+                    <td class="py-2.5 px-4">
+                        <input type="text" value="${p.name}" onchange="updateProductField(${p.id}, 'name', this.value)" class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl px-2.5 py-1.5 text-sm font-medium focus:outline-none">
+                    </td>
+                    <td class="py-2.5 px-4">
+                        <div class="flex items-center bg-slate-50 border border-slate-200 focus-within:border-sky-500 focus-within:bg-white rounded-xl px-2.5 py-1.5">
+                            <span class="text-xs text-slate-400 mr-1.5">Rp</span>
+                            <input type="number" step="500" value="${p.price}" onchange="updateProductField(${p.id}, 'price', Number(this.value))" class="w-full bg-transparent text-sm font-bold text-slate-800 focus:outline-none">
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-4 text-center">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <label class="cursor-pointer bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold px-3 py-2 rounded-xl transition" title="Upload Foto">
+                                <i class="fa-solid fa-camera"></i>
+                                <input type="file" accept="image/*" class="hidden" onchange="handleSinglePhotoUpload(event, ${p.id})">
+                            </label>
+                            ${p.image ? `<button onclick="removeProductPhoto(${p.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-3 py-2 rounded-xl transition" title="Hapus Foto"><i class="fa-solid fa-trash"></i></button>` : ""}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join("");
+        }
+
+        async function updateProductField(id, field, value) {
+            const p = products.find(item => item.id === id);
+            if (!p) return;
+            p[field] = value;
+            await saveProductToDB(p);
+            renderConsumerCatalog();
+            populateQuickAddDropdown();
+        }
+
+        // Kompresi gambar otomatis agar hemat ruang dan cepat dimuat
+        function compressImageFile(file, maxWidth = 500, quality = 0.78) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement("canvas");
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleSinglePhotoUpload(event, id) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const base64 = await compressImageFile(file);
+            const p = products.find(item => item.id === id);
+            if (p) {
+                p.image = base64;
+                await saveProductToDB(p);
+                renderAdminTable();
+                renderConsumerCatalog();
+            }
+            event.target.value = "";
+        }
+
+        async function removeProductPhoto(id) {
+            const p = products.find(item => item.id === id);
+            if (p) {
+                p.image = "";
+                await saveProductToDB(p);
+                renderAdminTable();
+                renderConsumerCatalog();
+            }
+        }
+
+        // Upload Foto Massal (Auto-Match Nama File dengan Nama Produk)
+        async function handleBulkPhotoUpload(event) {
+            const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+
+            let matchedCount = 0;
+            const normalize = (str) => str.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+            for (const file of files) {
+                const rawName = file.name.replace(/\.[^/.]+$/, "");
+                const cleanFileName = normalize(rawName);
+
+                // Cocokkan nama file foto dengan Nama Produk secara persis lalu parsial
+                let target = products.find(p => normalize(p.name) === cleanFileName);
+                if (!target) {
+                    target = products.find(p => {
+                        const cleanProdName = normalize(p.name);
+                        return cleanProdName.length >= 4 && (cleanFileName.includes(cleanProdName) || cleanProdName.includes(cleanFileName));
+                    });
+                }
+
+                if (target) {
+                    target.image = await compressImageFile(file);
+                    matchedCount++;
+                }
+            }
+
+            await saveAllProductsToDB();
+            renderAdminTable();
+            renderConsumerCatalog();
+            showAutosaveToast(`Berhasil memasangkan & menyimpan ${matchedCount} dari ${files.length} foto sesuai Nama Produk!`);
+            event.target.value = "";
+        }
+
+        // Backup & Restore JSON
+        function exportCatalogData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(products));
+            const a = document.createElement("a");
+            a.href = dataStr;
+            a.download = `katalog-melco-cool-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+        }
+
+        function importCatalogData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported) && imported.length > 0) {
+                        products = imported;
+                        await saveAllProductsToDB();
+                        renderAdminTable();
+                        renderConsumerCatalog();
+                        populateQuickAddDropdown();
+                        showAutosaveToast("Data katalog berhasil dipulihkan!");
+                    }
+                } catch (err) {
+                    showMessageModal("Gagal Restore", "Format file JSON tidak valid atau rusak.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        if (catalogSyncChannel) {
+            catalogSyncChannel.onmessage = async (event) => {
+                if (event.data && event.data.type === "CATALOG_UPDATED") {
+                    await loadProductsFromDB();
+                    renderConsumerCatalog();
+                    populateQuickAddDropdown();
+                    renderCart();
+                    if (isAdmin) {
+                        renderAdminTable();
+                    }
+                }
+            };
+        }
+
+        // Inisialisasi Aplikasi saat Halaman Dimuat
+        window.onload = async function () {
+            await loadProductsFromDB();
+            renderBrandFilters();
+            populateQuickAddDropdown();
+            renderConsumerCatalog();
+            renderCart();
+        };
+    </script>
+</body>
+</html>
